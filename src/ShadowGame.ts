@@ -7,6 +7,11 @@ import {
   LIGHT_DAMAGE_PER_S,
   PLAYER_R,
   MOVE_SPEED,
+  STALKER_CONTACT_DPS,
+  STALKER_HUNT_BELOW,
+  STALKER_IDLE_DRIFT,
+  STALKER_R,
+  STALKER_SPEED,
 } from "./constants";
 
 export type ShadowHud = {
@@ -15,6 +20,7 @@ export type ShadowHud = {
   runSec: number;
   medalLabel: "NONE" | "GOLD";
   lampBroken: boolean;
+  stalkerHunting: boolean;
 };
 
 export class ShadowGame {
@@ -44,6 +50,12 @@ export class ShadowGame {
   private crateVel = new THREE.Vector3();
 
   private readonly goalPos = new THREE.Vector3(0, 0, -16);
+
+  private readonly stalkerPos = new THREE.Vector3(-7.5, STALKER_R, -3);
+  private readonly stalkerHome = new THREE.Vector3(-7.5, STALKER_R, -3);
+  private readonly stalkerMesh: THREE.Mesh;
+
+  private lastStalkerHunt = false;
 
   private readonly tmpV = new THREE.Vector3();
   private readonly tmpP = new THREE.Vector3();
@@ -141,6 +153,19 @@ export class ShadowGame {
     glow.position.copy(this.goalPos).add(new THREE.Vector3(0, 1.2, 0));
     this.scene.add(glow);
 
+    this.stalkerMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(STALKER_R, 20, 14),
+      new THREE.MeshStandardMaterial({
+        color: 0x2a0818,
+        emissive: 0x661028,
+        emissiveIntensity: 0.35,
+        roughness: 0.42,
+        metalness: 0.2,
+      }),
+    );
+    this.stalkerMesh.castShadow = true;
+    this.scene.add(this.stalkerMesh);
+
     this.playerMesh.position.copy(this.playerPos);
     this.camera.position.set(0, 18, 24);
     this.camera.lookAt(0, 0, -4);
@@ -169,6 +194,7 @@ export class ShadowGame {
     this.crate.position.set(4, 0.55, 2);
     this.crateVel.set(0, 0, 0);
     this.lampPivot.rotation.y = 0;
+    this.stalkerPos.copy(this.stalkerHome);
     void this.renderer.domElement.requestPointerLock();
   }
 
@@ -238,6 +264,42 @@ export class ShadowGame {
     const exp = this.getExposure01();
     this.exposureAccum = this.exposureAccum * 0.92 + exp * 0.08;
 
+    /* Umbral stalker: hunts in shadow — beam “blinds” it */
+    const hunt = exp < STALKER_HUNT_BELOW;
+    if (hunt) {
+      const px = this.playerPos.x - this.stalkerPos.x;
+      const pz = this.playerPos.z - this.stalkerPos.z;
+      const pd = Math.max(0.08, Math.hypot(px, pz));
+      const sp = STALKER_SPEED * dt;
+      this.stalkerPos.x += (px / pd) * sp;
+      this.stalkerPos.z += (pz / pd) * sp;
+      const mat = this.stalkerMesh.material as THREE.MeshStandardMaterial;
+      mat.emissiveIntensity = 0.85;
+      mat.emissive.setHex(0xaa2044);
+    } else {
+      /* Lit — drift slowly toward home anchor (patrol idle) */
+      const hx = this.stalkerHome.x - this.stalkerPos.x;
+      const hz = this.stalkerHome.z - this.stalkerPos.z;
+      const hd = Math.max(0.05, Math.hypot(hx, hz));
+      const sp = STALKER_IDLE_DRIFT * dt;
+      this.stalkerPos.x += (hx / hd) * sp;
+      this.stalkerPos.z += (hz / hd) * sp;
+      const mat = this.stalkerMesh.material as THREE.MeshStandardMaterial;
+      mat.emissiveIntensity = 0.22;
+      mat.emissive.setHex(0x331018);
+    }
+    this.stalkerPos.x = THREE.MathUtils.clamp(this.stalkerPos.x, -22, 22);
+    this.stalkerPos.z = THREE.MathUtils.clamp(this.stalkerPos.z, -22, 22);
+    this.stalkerMesh.position.copy(this.stalkerPos);
+    this.lastStalkerHunt = hunt;
+
+    const stalkTouch = Math.hypot(this.playerPos.x - this.stalkerPos.x, this.playerPos.z - this.stalkerPos.z);
+    if (stalkTouch < PLAYER_R + STALKER_R - 0.06) {
+      const bite = STALKER_CONTACT_DPS * dt;
+      this.health -= bite;
+      this.damageTakenTotal += bite;
+    }
+
     if (exp > 0.5) {
       const dmg = LIGHT_DAMAGE_PER_S * exp * dt;
       this.health -= dmg;
@@ -289,6 +351,7 @@ export class ShadowGame {
       runSec: this.runTime,
       medalLabel,
       lampBroken: this.lampBroken,
+      stalkerHunting: this.phase === "playing" && this.lastStalkerHunt,
     };
   }
 

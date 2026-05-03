@@ -24,7 +24,8 @@ if (!webgl2()) {
     <div class="panel">
       <p class="tagline">Stealth runner · v0.1</p>
       <h1>Shadow Runner</h1>
-      <p><strong>Light hurts.</strong> Stay in shadow — behind the crate, outside the beam, or with the lamp broken (<kbd>F</kbd>). Rotate the lamp with <kbd>Q</kbd> / <kbd>E</kbd> to carve a safe corridor.</p>
+      <p><strong>Light hurts.</strong> Stay in shadow — behind the crate, outside the beam, or with the lamp broken (<kbd>F</kbd>). Rotate the lamp with <kbd>Q</kbd> / <kbd>E</kbd>.</p>
+      <p>An <strong>umbral stalker</strong> only moves while you’re <em>in shadow</em> — step into the beam and it goes blind. Touching it hurts badly.</p>
       <p>Reach the <strong>teal ring</strong> ahead. Under ~4 damage taken: <span class="medal gold">PERFECT SHADOW</span> medal.</p>
       <div class="btn-row">
         <button type="button" class="btn-primary" id="btn-run">Run</button>
@@ -43,6 +44,7 @@ if (!webgl2()) {
       <div>Time <strong id="hud-time">0.0</strong>s</div>
       <div>Medal <span id="hud-medal" class="medal none">—</span></div>
       <div>Lamp <strong id="hud-lamp">on</strong></div>
+      <div>Umbral <strong id="hud-stalker">idle</strong></div>
     </div>
   `;
 
@@ -62,6 +64,7 @@ if (!webgl2()) {
   const hudTime = document.getElementById("hud-time")!;
   const hudMedal = document.getElementById("hud-medal")!;
   const hudLamp = document.getElementById("hud-lamp")!;
+  const hudStalker = document.getElementById("hud-stalker")!;
 
   document.getElementById("btn-run")!.addEventListener("click", () => {
     overlay.classList.add("hidden");
@@ -97,6 +100,8 @@ if (!webgl2()) {
     hudExp.style.width = `${Math.min(100, h.exposurePct)}%`;
     hudTime.textContent = h.runSec.toFixed(1);
     hudLamp.textContent = h.lampBroken ? "broken (dark)" : "on";
+    hudStalker.textContent =
+      ph !== "playing" ? "—" : h.stalkerHunting ? "hunting" : "idle";
 
     if (ph === "playing") {
       hudMedal.textContent = "—";

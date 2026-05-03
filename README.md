@@ -1,6 +1,6 @@
 # Shadow Runner
 
-Fast **3D stealth runner**: **light hurts**, **shadow is safe**. Rotate the lamp (**Q** / **E**), shove the **crate** into path of the beam to cast a moving shadow, or break the bulb (**F**) for full darkness. Reach the **teal goal ring**; keep **total damage under 4** for a **PERFECT SHADOW** medal.
+Fast **3D stealth runner**: **light hurts**, **shadow is safe**. Rotate the lamp (**Q** / **E**), shove the **crate** to cast shade, or break the bulb (**F**). An **umbral stalker** only slides toward you while you’re **in shadow** — the beam blinds it. Reach the **teal goal ring**; keep **total damage under 4** for **PERFECT SHADOW**.
 
 **v0.1** — one short course, one lamp, one crate, shadow-mapped spotlight + ray test for “in beam + line of sight”.
 
@@ -34,8 +34,8 @@ npm run build
 
 ## Roadmap
 
-- Enemies that only track you in **lit** areas
-- More props (extra crates, chain-hung shutters)
+- More stalker variants / patrol noise
+- More props (extra crates, shutters)
 - Leaderboards / ghost lines for perfect routes
 - Additional short levels
 
